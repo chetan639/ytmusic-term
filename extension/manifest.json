@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "YT Music → Terminal Bridge",
+  "version": "0.1.0",
+  "description": "Streams the current YouTube Music track to a local terminal app and accepts playback commands from it.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://music.youtube.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "host_permissions": ["https://music.youtube.com/*"]
+}

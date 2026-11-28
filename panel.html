@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YT Music</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  /* Retro CRT look. The phosphor colour (--ph) changes with the theme button. */
+  :root {
+    --ph: 255, 176, 0;          /* amber */
+    --fg: rgb(var(--ph));
+    --dim: rgba(var(--ph), 0.55);
+    --faint: rgba(var(--ph), 0.28);
+    --ghost: rgba(var(--ph), 0.10);
+    --glow: 0 0 2px rgba(var(--ph), 0.9), 0 0 9px rgba(var(--ph), 0.45);
+    --pixel: "VT323", "Menlo", monospace;
+    --chunky: "Press Start 2P", "Menlo", monospace;
+  }
+  :root[data-theme="green"] { --ph: 70, 255, 120; }
+  :root[data-theme="cyan"]  { --ph: 80, 220, 255; }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: #070604;
+    color: var(--fg);
+    font: 19px/1.15 var(--pixel);
+    text-shadow: var(--glow);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ---- CRT glass: scanlines, vignette, faint flicker ---- */
+  body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 10; }
+  body::before {
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.32) 0 1px, transparent 1px 3px);
+    animation: flicker 6s infinite steps(1);
+  }
+  body::after {
+    background: radial-gradient(130% 100% at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.75) 100%),
+                radial-gradient(90% 60% at 50% 30%, rgba(var(--ph), 0.06), transparent 70%);
+  }
+  @keyframes flicker { 0%, 100% { opacity: 1; } 47% { opacity: 0.86; } 48% { opacity: 1; } 82% { opacity: 0.93; } }
+
+  main { position: relative; height: 100%; display: flex; flex-direction: column; padding: 8px 12px 0; }
+
+  /* ---- header strip ---- */
+  .titlebar {
+    display: flex; align-items: center; gap: 8px;
+    font: 8px/1 var(--chunky); letter-spacing: 0.08em;
+    padding-bottom: 7px; border-bottom: 2px dashed var(--faint);
+  }
+  .titlebar .grow { flex: 1; }
+  #onair { color: var(--faint); text-shadow: none; }
+  #onair.live { color: var(--fg); text-shadow: var(--glow); animation: blink 1.2s steps(1) infinite; }
+
+  /* ---- pixel artwork ---- */
+  .hero { display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
+  .art-wrap {
+    width: min(100%, 27vh, 230px); aspect-ratio: 1; position: relative;
+    padding: 6px; border: 2px solid var(--dim);
+    box-shadow: 0 0 12px rgba(var(--ph), 0.25), inset 0 0 12px rgba(var(--ph), 0.15);
+  }
+  .art-wrap::before, .art-wrap::after { /* corner ticks */
+    content: ""; position: absolute; width: 8px; height: 8px; background: var(--fg);
+  }
+  .art-wrap::before { top: -5px; left: -5px; }
+  .art-wrap::after { bottom: -5px; right: -5px; }
+  #art { width: 100%; height: 100%; display: block; image-rendering: pixelated; background: rgba(var(--ph), 0.05); }
+  #art.raw { filter: grayscale(1) contrast(1.3) brightness(0.9); }
+  #tint { position: absolute; inset: 6px; background: var(--fg); mix-blend-mode: multiply; display: none; pointer-events: none; }
+  #art.raw + #tint { display: block; }
+  .art-empty {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font: 9px/1 var(--chunky); letter-spacing: 0.1em; color: var(--dim);
+  }
+  .art-empty.hidden { display: none; }
+  .art-wrap.paused #art { opacity: 0.55; }
+
+  /* ---- track info ---- */
+  .info { width: 100%; margin-top: 14px; }
+  .label { font: 7px/1 var(--chunky); color: var(--dim); letter-spacing: 0.12em; margin-bottom: 6px; }
+  #title { font-size: 26px; line-height: 1; white-space: nowrap; overflow: hidden; }
+  #title span { display: inline-block; }
+  #title.scroll span { animation: marquee var(--marquee-time, 10s) linear infinite; }
+  @keyframes marquee {
+    0%, 12% { transform: translateX(0); }
+    88%, 100% { transform: translateX(var(--marquee-shift)); }
+  }
+  #meta { color: var(--dim); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* ---- segmented progress bar + big counter ---- */
+  .progress { width: 100%; margin-top: 10px; }
+  #bar { height: 14px; padding: 2px; border: 2px solid var(--dim); cursor: pointer; position: relative; }
+  #track { height: 100%; position: relative;
+    background: repeating-linear-gradient(90deg, var(--ghost) 0 6px, transparent 6px 8px); }
+  #fill { position: absolute; inset: 0 auto 0 0; width: 0;
+    background: repeating-linear-gradient(90deg, var(--fg) 0 6px, transparent 6px 8px);
+    filter: drop-shadow(0 0 4px rgba(var(--ph), 0.7)); }
+  #knob { display: none; }
+  .times { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; }
+  #elapsed { font-size: 34px; line-height: 1; letter-spacing: 0.04em; }
+  #duration { color: var(--dim); font-size: 19px; }
+
+  /* ---- transport buttons ---- */
+  .controls { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+  .controls button {
+    font: inherit; color: var(--fg); background: transparent; cursor: pointer;
+    border: 2px solid var(--fg); padding: 6px 14px;
+    box-shadow: 3px 3px 0 rgba(var(--ph), 0.35), 0 0 8px rgba(var(--ph), 0.2);
+    display: grid; place-items: center;
+  }
+  .controls button:hover { background: var(--fg); color: #070604; }
+  .controls button:active { transform: translate(3px, 3px); box-shadow: 0 0 8px rgba(var(--ph), 0.2); }
+  .controls svg { width: 16px; height: 16px; fill: currentColor; filter: drop-shadow(0 0 3px rgba(var(--ph), 0.7)); }
+  #playpause { padding: 6px 22px; }
+
+  /* ---- lyrics terminal ---- */
+  .divider { font: 7px/1 var(--chunky); color: var(--dim); letter-spacing: 0.12em; margin: 14px 0 0;
+    display: flex; align-items: center; gap: 8px; }
+  .divider::before, .divider::after { content: ""; flex: 1; border-top: 2px dashed var(--faint); }
+  #lyrics {
+    flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px; scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 80%, transparent);
+  }
+  #lyrics::-webkit-scrollbar { display: none; }
+  /* room above/below so the first and last lines can sit in the middle */
+  #lyrics::before, #lyrics::after { content: ""; display: block; height: 28vh; }
+  .line { padding: 3px 0 3px 18px; position: relative; color: var(--faint); text-shadow: none; font-size: 21px; line-height: 1.05; }
+  .synced .line { cursor: pointer; }
+  .synced .line:hover { color: var(--dim); }
+  .line.past { color: rgba(var(--ph), 0.18); }
+  .line.current { color: var(--fg); text-shadow: var(--glow); }
+  .line.current::before { content: ">"; position: absolute; left: 2px; }
+  .line.current::after {
+    content: ""; display: inline-block; width: 0.5em; height: 0.85em; margin-left: 4px;
+    vertical-align: -0.1em; background: var(--fg); animation: blink 1s steps(1) infinite;
+  }
+  .plain .line { color: var(--dim); }
+  .notice { color: var(--dim); padding-left: 18px; }
+  .notice::after { content: "_"; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* ---- footer ---- */
+  footer {
+    display: flex; align-items: center; gap: 8px; padding: 6px 0 8px;
+    border-top: 2px dashed var(--faint); color: var(--dim); font-size: 16px;
+  }
+  footer #statustext { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  footer #statustext::before { content: "[ ] "; }
+  footer.ok #statustext::before { content: "[*] "; }
+  #theme {
+    font: 7px/1 var(--chunky); color: var(--dim); background: none; cursor: pointer;
+    border: 1px solid var(--faint); padding: 4px 5px; letter-spacing: 0.08em;
+  }
+  #theme:hover { color: var(--fg); border-color: var(--fg); }
+
+  @media (prefers-reduced-motion: reduce) {
+    body::before, #onair.live, .line.current::after, .notice::after, #title.scroll span { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="titlebar"><span>YT&middot;MUSIC</span><span class="grow"></span><span id="onair">&#9679; ON AIR</span></div>
+
+    <section class="hero">
+      <div class="art-wrap paused" id="artwrap">
+        <canvas id="art" width="48" height="48"></canvas><div id="tint"></div>
+        <div class="art-empty" id="artempty">NO SIGNAL</div>
+      </div>
+      <div class="info">
+        <div class="label">NOW PLAYING</div>
+        <div id="title"><span>Nothing playing</span></div>
+        <div id="meta">Open music.youtube.com</div>
+      </div>
+      <div class="progress">
+        <div id="bar" title="Click to seek"><div id="track"><div id="fill"></div><div id="knob"></div></div></div>
+        <div class="times"><span id="elapsed">0:00</span><span id="duration">0:00</span></div>
+      </div>
+      <div class="controls">
+        <button id="prev" title="Previous"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="M0 1h2v6H0zM2 3h1v2H2zM3 2h1v4H3zM4 1h1v6H4zM5 3h1v2H5zM6 2h1v4H6zM7 1h1v6H7z"/></svg></button>
+        <button id="playpause" title="Play / Pause"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path id="ppicon" d=""/></svg></button>
+        <button id="next" title="Next"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="M0 1h1v6H0zM1 2h1v4H1zM2 3h1v2H2zM3 1h1v6H3zM4 2h1v4H4zM5 3h1v2H5zM6 1h2v6H6z"/></svg></button>
+      </div>
+    </section>
+
+    <div class="divider">LYRICS</div>
+    <div id="lyrics"></div>
+    <footer id="status"><span id="statustext">Connecting…</span><button id="theme" title="Change colour">AMBER</button></footer>
+  </main>
+
+<script>
+  // Pixel-art transport icons on an 8×8 grid.
+  const PLAY = "M1 0h2v8H1zM3 1h2v6H3zM5 2h2v4H5zM7 3h1v2H7z";
+  const PAUSE = "M1 0h2v8H1zM5 0h2v8H5z";
+  const THEMES = ["amber", "green", "cyan"];
+  const ART_SIZE = 48; // artwork is redrawn at 48×48 "pixels"
+  const $ = (id) => document.getElementById(id);
+
+  let ws = null;
+  let hubUp = false, browserUp = false;
+  let trackKey = null, artUrl = null, artImage = null, artRaw = false;
+  let duration = 0, playing = false, anchorPos = 0, anchorAt = performance.now();
+  let times = [], lines = [], current = -1;
+  let userScrollUntil = 0;
+
+  const fmt = (s) => { s = Math.max(0, Math.floor(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+  function position() {
+    let p = anchorPos + (playing ? (performance.now() - anchorAt) / 1000 : 0);
+    return duration ? Math.min(p, duration) : p;
+  }
+
+  function setStatus() {
+    const el = $("status"), text = $("statustext");
+    if (!hubUp) { text.textContent = "HUB OFFLINE"; el.className = ""; }
+    else if (!browserUp) { text.textContent = "WAITING FOR BROWSER"; el.className = ""; }
+    else { text.textContent = "LINK OK"; el.className = "ok"; }
+  }
+
+  function connect() {
+    ws = new WebSocket(`ws://${location.host}/view`);
+    ws.onopen = () => { hubUp = true; setStatus(); };
+    ws.onclose = () => { hubUp = false; browserUp = false; setStatus(); setTimeout(connect, 1500); };
+    ws.onmessage = (ev) => { try { handle(JSON.parse(ev.data)); } catch (e) { console.error(e); } };
+  }
+
+  function send(cmd, extra = {}) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ cmd, ...extra }));
+  }
+
+  function handle(m) {
+    switch (m.type) {
+      case "browser": browserUp = m.connected; setStatus(); break;
+      case "state": onState(m); break;
+      case "lyrics": renderLyrics(m); break;
+      case "cleared": clearTrack(m.message); break;
+    }
+  }
+
+  function setPlaying(on) {
+    playing = on;
+    $("ppicon").setAttribute("d", on ? PAUSE : PLAY);
+    $("artwrap").classList.toggle("paused", !on);
+    $("onair").classList.toggle("live", on);
+  }
+
+  function onState(s) {
+    duration = s.duration || 0;
+    anchorPos = s.position || 0;
+    anchorAt = performance.now();
+    setPlaying(!!s.playing);
+
+    const key = `${s.title}\u0000${s.artist}`;
+    if (key !== trackKey) {
+      trackKey = key;
+      setTitle(s.title);
+      $("meta").textContent = [s.artist, s.album].filter(Boolean).join(" · ");
+    }
+    if ((s.artwork || "") !== (artUrl || "")) setArtwork(s.artwork || "");
+  }
+
+  function clearTrack(message) {
+    trackKey = null; duration = 0; anchorPos = 0;
+    setPlaying(false);
+    setTitle(message || "Nothing playing");
+    $("meta").textContent = "";
+    setArtwork("");
+    renderLyrics({ status: "empty" });
+  }
+
+  // Long titles scroll back and forth like an old LCD display.
+  function setTitle(text) {
+    const box = $("title"), span = box.firstElementChild;
+    span.textContent = text;
+    box.title = text;
+    box.classList.remove("scroll");
+    requestAnimationFrame(() => {
+      const overflow = span.scrollWidth - box.clientWidth;
+      if (overflow > 2) {
+        box.style.setProperty("--marquee-shift", `-${overflow + 6}px`);
+        box.style.setProperty("--marquee-time", `${Math.max(6, overflow / 18)}s`);
+        box.classList.add("scroll");
+      }
+    });
+  }
+
+  // ---- artwork: redrawn as dithered pixel art in the phosphor colour
+  function setArtwork(url) {
+    artUrl = url;
+    if (!url) { artImage = null; drawArt(); return; }
+    const img = new Image();
+    img.crossOrigin = "anonymous"; // artwork servers allow this, so we can read pixels
+    img.onload = () => { if (artUrl === url) { artImage = img; drawArt(true); } };
+    img.onerror = () => {
+      // Server refused cross-origin reading: load it plainly and tint with CSS.
+      if (artUrl !== url || !img.crossOrigin) return;
+      img.removeAttribute("crossorigin"); img.src = url;
+    };
+    img.src = url;
+  }
+
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 - 0.5);
+  let scanFrame = 0;
+
+  function drawArt(scanIn = false) {
+    const canvas = $("art"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+    clearTimeout(scanFrame);
+    ctx.clearRect(0, 0, ART_SIZE, ART_SIZE);
+    $("artempty").classList.toggle("hidden", !!artImage);
+    canvas.classList.remove("raw");
+    if (!artImage) return;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(artImage, 0, 0, ART_SIZE, ART_SIZE);
+    let data;
+    try { data = ctx.getImageData(0, 0, ART_SIZE, ART_SIZE); }
+    catch { canvas.classList.add("raw"); return; } // pixels not readable: CSS tint instead
+
+    // 4 shades of phosphor with ordered dithering.
+    const [pr, pg, pb] = getComputedStyle(document.documentElement).getPropertyValue("--ph").split(",").map(Number);
+    const d = data.data;
+    for (let y = 0; y < ART_SIZE; y++) {
+      for (let x = 0; x < ART_SIZE; x++) {
+        const i = (y * ART_SIZE + x) * 4;
+        const lum = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+        const level = Math.max(0, Math.min(3, Math.round(lum * 1.15 * 3 + BAYER[(y % 4) * 4 + (x % 4)])));
+        const k = [0.06, 0.33, 0.66, 1][level];
+        d[i] = pr * k; d[i + 1] = pg * k; d[i + 2] = pb * k; d[i + 3] = 255;
+      }
+    }
+
+    if (!scanIn) { ctx.putImageData(data, 0, 0); return; }
+    // Paint it in top-to-bottom, like an old screen drawing a picture.
+    ctx.clearRect(0, 0, ART_SIZE, ART_SIZE);
+    let row = 0;
+    const step = () => {
+      const upto = Math.min(ART_SIZE, row + 3);
+      ctx.putImageData(data, 0, 0, 0, row, ART_SIZE, upto - row);
+      row = upto;
+      if (row < ART_SIZE) scanFrame = setTimeout(step, 16);
+    };
+    step();
+  }
+
+  // ---- colour themes
+  function applyTheme(name) {
+    document.documentElement.dataset.theme = name;
+    $("theme").textContent = name.toUpperCase();
+    try { localStorage.setItem("ytm-theme", name); } catch {}
+    drawArt();
+  }
+  $("theme").onclick = () => {
+    const cur = document.documentElement.dataset.theme || "amber";
+    applyTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
+  };
+
+  // ---- lyrics
+  function renderLyrics(m) {
+    const box = $("lyrics");
+    box.replaceChildren();
+    box.classList.toggle("synced", m.status === "synced");
+    box.classList.toggle("plain", m.status === "plain");
+    times = []; lines = []; current = -1;
+
+    const notice = (text) => { const d = document.createElement("div"); d.className = "notice"; d.textContent = text; box.append(d); };
+    if (m.status === "loading") return notice("SEARCHING FOR LYRICS ");
+    if (m.status === "instrumental") return notice("~ INSTRUMENTAL ~ ");
+    if (m.status === "none") return notice("NO LYRICS FOUND ");
+
+    const rows = m.status === "synced" ? m.synced : (m.plain || []).map((t) => [null, t]);
+    for (const [at, text] of rows) {
+      const d = document.createElement("div");
+      d.className = "line";
+      d.textContent = text || "♪";
+      if (at !== null) {
+        d.onclick = () => seek(at);
+        times.push(at);
+      }
+      lines.push(d);
+      box.append(d);
+    }
+    box.scrollTop = 0;
+  }
+
+  function seek(pos) {
+    pos = Math.max(0, duration ? Math.min(pos, duration) : pos);
+    anchorPos = pos; anchorAt = performance.now(); current = -2;
+    userScrollUntil = 0;
+    send("seek", { position: pos });
+  }
+
+  function highlight(pos) {
+    if (!times.length) return;
+    // index of last line whose time <= pos (+ small lead so it feels in sync)
+    let lo = 0, hi = times.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] <= pos + 0.15) lo = mid + 1; else hi = mid; }
+    const idx = lo - 1;
+    if (idx === current) return;
+    current = idx;
+    lines.forEach((el, i) => { el.classList.toggle("current", i === idx); el.classList.toggle("past", i < idx); });
+    if (idx >= 0 && performance.now() > userScrollUntil) {
+      const box = $("lyrics"), el = lines[idx];
+      box.scrollTo({ top: el.offsetTop - box.offsetTop - box.clientHeight / 2 + el.offsetHeight / 2, behavior: "smooth" });
+    }
+  }
+
+  function tick() {
+    const pos = position();
+    $("elapsed").textContent = fmt(pos);
+    $("duration").textContent = duration ? `-${fmt(duration - pos)}` : "0:00";
+    // Fill whole segments only, so the bar moves in chunky steps.
+    const track = $("track").clientWidth, segs = Math.floor(track / 8);
+    const lit = duration ? Math.round((pos / duration) * segs) : 0;
+    $("fill").style.width = `${lit * 8}px`;
+    highlight(pos);
+  }
+
+  // If you scroll the lyrics yourself, stop auto-scrolling for a few seconds.
+  $("lyrics").addEventListener("wheel", () => { userScrollUntil = performance.now() + 4000; }, { passive: true });
+
+  $("prev").onclick = () => send("prev");
+  $("next").onclick = () => send("next");
+  $("playpause").onclick = () => send("playpause");
+  $("bar").onclick = (e) => {
+    if (!duration) return;
+    const r = $("track").getBoundingClientRect();
+    seek(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * duration);
+  };
+
+  let saved = "amber";
+  try { saved = localStorage.getItem("ytm-theme") || "amber"; } catch {}
+  applyTheme(THEMES.includes(saved) ? saved : "amber");
+  setPlaying(false);
+  setStatus();
+  connect();
+  setInterval(tick, 100);
+</script>
+</body>
+</html>
