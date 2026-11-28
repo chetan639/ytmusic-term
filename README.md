@@ -7,7 +7,7 @@ auto-scrolling lyrics and playback controls. Two ways to view it:
 - **Terminal app** (`./run.sh`) — a full-screen Textual UI with keyboard shortcuts.
 
 <p align="center">
-  <img src="docs/panel.png" width="320" alt="The YT Music sidebar panel in iTerm2: album art, song title, progress bar, playback controls and synced lyrics with the current line highlighted">
+  <img src="docs/panel.png" width="320" alt="The YT Music sidebar panel in iTerm2: album art, song title, progress bar, shuffle, playback and repeat controls, and synced lyrics with the current line highlighted">
 </p>
 
 ```
