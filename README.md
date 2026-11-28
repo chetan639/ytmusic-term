@@ -22,7 +22,7 @@ Chrome extension ──ws──► hub.py (127.0.0.1:8765) ◄──ws── iTe
 ## Install
 
 ```bash
-git clone https://github.com/<your-username>/ytmusic-term.git
+git clone https://github.com/chetan639/ytmusic-term.git
 cd ytmusic-term
 ```
 
