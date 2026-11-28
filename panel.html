@@ -8,10 +8,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=VT323&family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
-  /* Departure Mono (SIL OFL): pixel font built for reading at small sizes, used for lyrics. */
+  /* Departure Mono v1.500 (SIL OFL, see fonts/DepartureMono-LICENSE.txt): pixel font built for
+     reading at small sizes, used for lyrics. Bundled and served by hub.py so it works offline. */
   @font-face {
     font-family: "Departure Mono";
-    src: url("https://cdn.jsdelivr.net/gh/rektdeckard/departure-mono@v1.500/public/assets/DepartureMono-Regular.woff2") format("woff2");
+    src: url("/fonts/DepartureMono-Regular.woff2") format("woff2");
     font-display: swap;
   }
   /* Retro CRT look. The phosphor colour (--ph) changes with the theme button. */

@@ -34,6 +34,9 @@ from lyrics import LyricsClient
 
 DEFAULT_PORT = 8765
 PANEL_HTML = Path(__file__).with_name("panel.html")
+FONTS = {  # fonts bundled for the panel, served at /fonts/<name>
+    "DepartureMono-Regular.woff2": Path(__file__).with_name("fonts") / "DepartureMono-Regular.woff2",
+}
 EXTENSION_ORIGIN = re.compile(r"^chrome-extension://[a-p]{32}$")
 
 
@@ -75,7 +78,10 @@ class Hub:
 
         if not is_ws:
             if path in ("/", "/panel"):
-                return _html_response(PANEL_HTML.read_bytes())
+                return _file_response(PANEL_HTML.read_bytes(), "text/html; charset=utf-8", "no-store")
+            if path.startswith("/fonts/") and path[len("/fonts/"):] in FONTS:
+                font = FONTS[path[len("/fonts/"):]]
+                return _file_response(font.read_bytes(), "font/woff2", "max-age=86400")
             return conn.respond(404, "Not found\n")
 
         # Websites must never be able to drive the player: check Origin per endpoint.
@@ -242,12 +248,12 @@ async def _safe_send(conn: ServerConnection, payload: str) -> None:
         pass
 
 
-def _html_response(body: bytes) -> Response:
+def _file_response(body: bytes, content_type: str, cache_control: str) -> Response:
     headers = Headers(
         [
-            ("Content-Type", "text/html; charset=utf-8"),
+            ("Content-Type", content_type),
             ("Content-Length", str(len(body))),
-            ("Cache-Control", "no-store"),
+            ("Cache-Control", cache_control),
         ]
     )
     return Response(200, "OK", headers, body)
