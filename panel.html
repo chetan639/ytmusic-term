@@ -69,7 +69,7 @@
   /* ---- pixel artwork ---- */
   .hero { display: flex; flex-direction: column; align-items: center; padding-top: 12px; }
   .art-wrap {
-    width: min(100%, 27vh, 230px); aspect-ratio: 1; position: relative;
+    width: min(60%, 19vh, 160px); aspect-ratio: 1; position: relative;
     padding: 6px; border: 2px solid var(--dim);
     box-shadow: 0 0 12px rgba(var(--ph), 0.25), inset 0 0 12px rgba(var(--ph), 0.15);
   }
@@ -115,19 +115,22 @@
   #duration { color: var(--dim); font-size: 19px; }
 
   /* ---- transport buttons ---- */
-  .controls { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+  /* The row always fits the panel: buttons shrink with its width (down to the icon) instead of overflowing. */
+  .controls { width: 100%; display: flex; justify-content: center; gap: clamp(4px, 3%, 10px); margin-top: 8px;
+    padding-right: 3px; /* room for the offset shadow */ }
   .controls button {
     font: inherit; color: var(--fg); background: transparent; cursor: pointer;
-    border: 2px solid var(--fg); padding: 6px 14px;
+    border: 2px solid var(--fg); padding: 6px 0;
+    flex: 1 1 0; min-width: 0; max-width: 52px;
     box-shadow: 3px 3px 0 rgba(var(--ph), 0.35), 0 0 8px rgba(var(--ph), 0.2);
     display: grid; place-items: center;
   }
   .controls button:hover { background: var(--fg); color: #070604; }
   .controls button:active { transform: translate(3px, 3px); box-shadow: 0 0 8px rgba(var(--ph), 0.2); }
   .controls svg { width: 16px; height: 16px; fill: currentColor; filter: drop-shadow(0 0 3px rgba(var(--ph), 0.7)); }
-  #playpause { padding: 6px 22px; }
+  #playpause { flex-grow: 1.4; max-width: 68px; }
   /* shuffle / repeat: dim and dashed when off, lit when on */
-  .controls .mode { padding: 6px 10px; color: var(--dim); border: 2px dashed var(--faint);
+  .controls .mode { flex-grow: 0.85; max-width: 44px; color: var(--dim); border: 2px dashed var(--faint);
     box-shadow: none; text-shadow: none; position: relative; }
   .controls .mode svg { filter: none; }
   .controls .mode.on { color: var(--fg); border-style: solid; border-color: var(--fg);
@@ -151,8 +154,8 @@
   #lyrics::-webkit-scrollbar { display: none; }
   /* room above/below so the first and last lines can sit in the middle */
   #lyrics::before, #lyrics::after { content: ""; display: block; height: 28vh; }
-  .line { padding: 4px 0 4px 18px; position: relative; color: var(--dim); text-shadow: none;
-    font: 15px/1.4 var(--read); }
+  .line { padding: 5px 0 5px 26px; position: relative; color: var(--dim); text-shadow: none;
+    font: 24px/1.3 var(--read); }
   .synced .line { cursor: pointer; }
   .synced .line:hover { color: rgba(var(--ph), 0.8); }
   .line.past { color: rgba(var(--ph), 0.32); }
@@ -163,7 +166,7 @@
     vertical-align: -0.1em; background: var(--fg); animation: blink 1s steps(1) infinite;
   }
   .plain .line { color: var(--dim); }
-  .notice { color: var(--dim); padding-left: 18px; }
+  .notice { color: var(--dim); padding-left: 26px; }
   .notice::after { content: "_"; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
 
