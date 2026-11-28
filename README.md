@@ -72,6 +72,8 @@ Terminal app:
 | Next song         | `n`      | click ⏭                  |
 | Previous song     | `p`      | click ⏮                  |
 | Play / pause      | `space`  | click ⏯                  |
+| Shuffle on / off  | `s`      | click the shuffle button |
+| Repeat off → all → one | `r` | click the repeat button |
 | Seek ±5 seconds   | `←` `→`  |                          |
 | Jump to a lyric   |          | click a lyric line       |
 | Quit              | `q`      |                          |

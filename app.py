@@ -81,6 +81,8 @@ class YTMusicTerm(App):
         ("n", "next", "Next"),
         ("p", "prev", "Previous"),
         ("space", "playpause", "Play/Pause"),
+        ("s", "shuffle", "Shuffle"),
+        ("r", "repeat", "Repeat"),
         ("left", "seek(-5)", "-5s"),
         ("right", "seek(5)", "+5s"),
         ("q", "quit", "Quit"),
@@ -283,6 +285,12 @@ class YTMusicTerm(App):
 
     async def action_playpause(self) -> None:
         await self.send_command("playpause")
+
+    async def action_shuffle(self) -> None:
+        await self.send_command("shuffle")
+
+    async def action_repeat(self) -> None:
+        await self.send_command("repeat")
 
     async def action_seek(self, delta: float) -> None:
         self.seek_to(self.position + delta)

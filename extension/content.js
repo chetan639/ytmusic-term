@@ -1,6 +1,6 @@
 // Runs inside music.youtube.com. Reads the player state and forwards it to the
 // background worker, which relays it to the terminal app over WebSocket.
-// Also executes commands (next / prev / playpause / seek) coming back.
+// Also executes commands (next / prev / playpause / seek / shuffle / repeat) coming back.
 
 const POLL_MS = 500;
 let port = null;
@@ -153,8 +153,10 @@ function readState() {
     position,
     duration,
     playing: video ? !video.paused && !video.ended : false,
+    shuffle: shuffleOn(findButton("shuffle")),
+    repeat: repeatMode(findButton("repeat")),
     timing: timingSource, // how position was worked out (for debugging)
-    ext: 3, // content-script revision, so we can tell if a reload is needed
+    ext: 4, // content-script revision, so we can tell if a reload is needed
   };
 }
 
@@ -182,7 +184,28 @@ const BUTTONS = {
   next: [".ytmusicPlayerControlsNextButton button", "ytmusic-player-bar .next-button"],
   prev: [".ytmusicPlayerControlsPreviousButton button", "ytmusic-player-bar .previous-button"],
   playpause: [".ytmusicPlayerControlsPlayPauseButton button", "ytmusic-player-bar #play-pause-button"],
+  shuffle: [".ytmusicPlayerControlsShuffleButton button", "ytmusic-player-bar .shuffle"],
+  repeat: [".ytmusicPlayerControlsRepeatButton button", "ytmusic-player-bar .repeat"],
 };
+
+// Shuffle is a plain toggle: true / false, or null if the page doesn't say.
+function shuffleOn(btn) {
+  const pressed = btn?.getAttribute("aria-pressed");
+  return pressed === "true" ? true : pressed === "false" ? false : null;
+}
+
+// Repeat cycles off -> all -> one. aria-pressed only tells "off" apart, so the
+// label decides between "all" and "one" (English and most languages use "1"
+// or "one"); anything else that's pressed counts as "all".
+function repeatMode(btn) {
+  if (!btn) return null;
+  const label = (btn.getAttribute("aria-label") || btn.title || "").toLowerCase();
+  const pressed = btn.getAttribute("aria-pressed");
+  if (pressed === "false") return "off";
+  if (/\bone\b|1/.test(label)) return "one";
+  if (pressed === "true" || /\ball\b/.test(label)) return "all";
+  return /\boff\b/.test(label) ? "off" : null;
+}
 
 function findButton(kind) {
   for (const sel of BUTTONS[kind]) {
@@ -203,6 +226,12 @@ function handleCommand(msg) {
       break;
     case "prev":
       click(findButton("prev"));
+      break;
+    case "shuffle":
+      click(findButton("shuffle"));
+      break;
+    case "repeat":
+      click(findButton("repeat"));
       break;
     case "playpause":
       if (!click(findButton("playpause")) && video) {

@@ -7,11 +7,12 @@
 
 Messages pushed to viewers:
     {"type": "browser", "connected": bool}
-    {"type": "state", title, artist, album, artwork, position, duration, playing}
+    {"type": "state", title, artist, album, artwork, position, duration, playing,
+     shuffle: bool|null, repeat: "off"|"all"|"one"|null}
     {"type": "lyrics", "key": [title, artist], "status": "loading"|"synced"|"plain"|"instrumental"|"none",
      "synced": [[seconds, text], ...], "plain": [text, ...]}
     {"type": "cleared", "message": str}
-Viewers send commands: {"cmd": "next"|"prev"|"playpause"|"seek", "position"?: float}
+Viewers send commands: {"cmd": "next"|"prev"|"playpause"|"seek"|"shuffle"|"repeat", "position"?: float}
 
 Run standalone:  .venv/bin/python hub.py [--port 8765]
 """
@@ -155,7 +156,7 @@ class Hub:
                 await conn.send(json.dumps(self.lyrics_msg))
             async for raw in conn:
                 msg = _parse(raw)
-                if msg.get("cmd") in ("next", "prev", "playpause", "seek"):
+                if msg.get("cmd") in ("next", "prev", "playpause", "seek", "shuffle", "repeat"):
                     await self.send_to_browser(msg)
         except ConnectionClosed:
             pass
