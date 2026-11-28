@@ -6,7 +6,9 @@ auto-scrolling lyrics and playback controls. Two ways to view it:
 - **iTerm2 Toolbelt panel** — a sidebar on the right that stays visible in every tab.
 - **Terminal app** (`./run.sh`) — a full-screen Textual UI with keyboard shortcuts.
 
-![ytmusic-term terminal app showing the current song, playback controls and lyrics](docs/screenshot.svg)
+<p align="center">
+  <img src="docs/panel.png" width="320" alt="The YT Music sidebar panel in iTerm2: album art, song title, progress bar, playback controls and synced lyrics with the current line highlighted">
+</p>
 
 ```
 Chrome extension ──ws──► hub.py (127.0.0.1:8765) ◄──ws── iTerm2 panel (panel.html)
